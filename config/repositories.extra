@@ -1,0 +1,2 @@
+# Extra apk feeds appended to the ImageBuilder's own repositories file, one URL per line.
+# Each feed needs its public key in keys/ (same basename, .pem).

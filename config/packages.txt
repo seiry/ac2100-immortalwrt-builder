@@ -1,0 +1,16 @@
+# Packages installed on top of the profile defaults, one per line, comments allowed.
+# A leading "-" removes a package that the profile installs by default.
+
+# transparent proxy plumbing for the router-side rule core (UDP via TPROXY)
+kmod-nft-tproxy
+kmod-nft-socket
+
+# tooling
+curl
+htop
+iperf3
+
+# luci
+luci-i18n-base-zh-cn
+luci-i18n-firewall-zh-cn
+luci-i18n-package-manager-zh-cn

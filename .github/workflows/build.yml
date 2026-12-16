@@ -1,0 +1,167 @@
+name: Build image
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: ImmortalWrt release version
+        default: "25.12.2"
+      release:
+        description: Publish the image as a GitHub release (off for test runs)
+        type: boolean
+        default: true
+  schedule:
+    # Weekly rebuild so the image picks up package updates within the release.
+    - cron: "0 21 * * 0"
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: ${{ inputs.version || '25.12.2' }}
+  TARGET: ramips
+  SUBTARGET: mt7621
+  PROFILE: xiaomi_redmi-router-ac2100
+  # kernel1 is a 4 MiB NAND partition (0x600000-0xa00000).
+  KERNEL_PARTITION_BYTES: "4194304"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gawk gettext file rsync unzip wget zstd \
+            libncurses-dev libssl-dev zlib1g-dev xsltproc python3
+
+      - name: Fetch ImageBuilder
+        run: |
+          set -euo pipefail
+          name="immortalwrt-imagebuilder-${VERSION}-${TARGET}-${SUBTARGET}.Linux-x86_64"
+          url="https://downloads.immortalwrt.org/releases/${VERSION}/targets/${TARGET}/${SUBTARGET}/${name}.tar.zst"
+          echo "Downloading $url"
+          curl -fsSL -o ib.tar.zst "$url"
+          tar --zstd -xf ib.tar.zst
+          mv "$name" ib
+          echo "IB=$PWD/ib" >> "$GITHUB_ENV"
+
+      - name: Patch ImageBuilder
+        run: python3 scripts/patch-imagebuilder.py "$IB"
+
+      - name: Register third-party feeds
+        run: |
+          set -euo pipefail
+          if grep -qvE '^\s*(#|$)' config/repositories.extra; then
+            grep -vE '^\s*(#|$)' config/repositories.extra >> "$IB/repositories"
+          fi
+          cp -v keys/*.pem "$IB/keys/" 2>/dev/null || true
+          echo "--- repositories ---"
+          cat "$IB/repositories"
+
+      - name: Build image
+        run: |
+          set -euo pipefail
+          packages="$(grep -vE '^\s*(#|$)' config/packages.txt | tr '\n' ' ')"
+          echo "PACKAGES=$packages"
+          make -C "$IB" image \
+            PROFILE="$PROFILE" \
+            PACKAGES="$packages" \
+            FILES="$PWD/files"
+
+      - name: Collect artifacts
+        id: collect
+        run: |
+          set -euo pipefail
+          out="$IB/bin/targets/${TARGET}/${SUBTARGET}"
+          ls -lh "$out"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Check the kernel fits its partition
+        run: |
+          set -euo pipefail
+          kernel1="$(ls "${{ steps.collect.outputs.out }}"/*-squashfs-kernel1.bin)"
+          size="$(stat -c %s "$kernel1")"
+          echo "kernel1.bin: $size bytes, partition: $KERNEL_PARTITION_BYTES bytes" | tee verify.txt
+          if [ "$size" -gt "$KERNEL_PARTITION_BYTES" ]; then
+            echo "::error::kernel1.bin is larger than the kernel1 partition"
+            exit 1
+          fi
+
+      # The tag names the image's content: the package versions in the manifest and the
+      # files/ overlay. A weekly rebuild with nothing new maps to an existing tag.
+      - name: Stage release files
+        id: stage
+        run: |
+          set -euo pipefail
+          out="${{ steps.collect.outputs.out }}"
+          mkdir dist
+          cp "$out"/*-squashfs-kernel1.bin "$out"/*-squashfs-rootfs0.bin \
+            "$out"/*-squashfs-sysupgrade.bin "$out"/*.manifest dist/
+          (cd dist && sha256sum -- *.bin *.manifest > sha256sums)
+          fingerprint=$( { cat dist/*.manifest; git rev-parse HEAD:files; } | sha256sum | cut -c1-7)
+          tag="${VERSION}-${fingerprint}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          version_of() { awk -v p="$1" '$1 == p {print $3}' dist/*.manifest; }
+          {
+            echo "## ImmortalWrt ${VERSION} for Redmi Router AC2100"
+            echo
+            echo "| Package | Version |"
+            echo "| --- | --- |"
+            for p in kernel kmod-mt7603 kmod-mt7615e kmod-mt7615-firmware wpad-openssl firewall4; do
+              echo "| $p | $(version_of "$p") |"
+            done
+            echo
+            echo '```'
+            cat verify.txt
+            echo
+            cat dist/sha256sums
+            echo '```'
+          } | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ac2100-${{ steps.stage.outputs.tag }}
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.event_name != 'workflow_dispatch' || inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.stage.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists: same packages and files, nothing to publish" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh release create "$TAG" dist/* \
+            --title "ac2100 ${TAG}" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
+
+  # Scheduled workflows are disabled after 60 days without a commit, so every run commits.
+  record-last-run:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Record the run in README.md
+        env:
+          LINE: >-
+            Last run: ${{ needs.build.result }}, ImmortalWrt ${{ env.VERSION }},
+            [run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            (${{ github.event_name }})
+        run: bash scripts/record-last-run.sh

@@ -1,0 +1,101 @@
+# AC2100 ImmortalWrt builder
+
+Builds an ImmortalWrt `ramips/mt7621` image for the Xiaomi Redmi Router AC2100 (RM2100)
+with the open-source `mt76` Wi-Fi drivers and a few extra packages baked in.
+
+Run it from the Actions tab (`Build image` → `Run workflow`), or let the weekly schedule
+rebuild it. Each image whose packages or `files/` differ from every earlier one becomes a
+GitHub release tagged `<version>-<fingerprint>` (the fingerprint hashes the manifest and the
+`files/` tree), so a weekly run with nothing new publishes nothing. Manual runs can turn
+`release` off for tests; every run also keeps a workflow artifact for 30 days.
+
+Every run, scheduled or manual, rewrites the line below and commits it. That commit is what
+keeps GitHub from disabling the weekly schedule after 60 days without activity.
+
+<!-- last-run -->
+Last run: none yet
+<!-- /last-run -->
+
+## Why
+
+The router came with Padavan, whose MediaTek proprietary drivers (MT7603 `4.1.2.0`, MT7615
+`5.0.5.2`) are affected by the December 2026 MediaTek Wi-Fi driver flaws (CVE-2026-79062 and
+the SAEnguine set) and will never get fixes. `mt76` is not affected.
+
+A builder instead of the attended sysupgrade service so the image is reproducible, carries
+the `files/` overlay, and can later ship packages from feeds the ImmortalWrt build server
+does not have.
+
+## Hardware
+
+| | |
+| --- | --- |
+| SoC | MediaTek MT7621A, dual-core MIPS 1004Kc 880 MHz |
+| Wi-Fi | MT7603EN 2.4 GHz 2x2, MT7615N 5 GHz 4x4 |
+| RAM / flash | 128 MB DDR3 / 128 MB NAND |
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `config/packages.txt` | Packages to install on top of the profile defaults. A leading `-` removes a default. |
+| `config/repositories.extra` | Extra apk feeds, one URL per line. |
+| `keys/*.pem` | Public keys for those feeds, copied into the ImageBuilder. |
+| `files/` | Files copied into the image as-is, rooted at `/`. |
+| `scripts/patch-imagebuilder.py` | Fixes an ImageBuilder shell bug. It fails loudly once upstream fixes the bug, so read its docstring before deleting it. |
+
+The workflow also fails if `kernel1.bin` outgrows the 4 MiB `kernel1` partition.
+
+Nothing personal goes into this repository or its images: the releases are public. Wi-Fi
+keys, PPPoE credentials and the like are set on the router after flashing, never in `files/`.
+
+## Flashing
+
+Releases carry three images. Check them against `sha256sums` first.
+
+| File | Use |
+| --- | --- |
+| `*-squashfs-kernel1.bin` + `*-squashfs-rootfs0.bin` | First install from Breed (or stock / Padavan via `mtd`) |
+| `*-squashfs-sysupgrade.bin` | Upgrades once the router runs OpenWrt or ImmortalWrt |
+
+### First install from Breed
+
+1. Power off, hold reset, power on, release when the LED flashes. Open `http://192.168.1.1`.
+2. Back up the full flash and the EEPROM. The `Factory` partition holds the Wi-Fi calibration
+   data and cannot be regenerated.
+3. Flash `kernel1.bin` as the kernel and `rootfs0.bin` as the rootfs.
+4. Make Breed boot `kernel1`: environment `autoboot.command` = `boot flash 0x600000` (or
+   `xiaomi.r3g.bootfw` = `2`).
+5. Reboot. The first boot turns everything from `0xa00000` on into UBI.
+
+To go back to stock later, set the boot address back to `boot flash 0x200000`.
+
+### Upgrades
+
+```sh
+scp -O immortalwrt-*-squashfs-sysupgrade.bin root@<router>:/tmp/
+ssh root@<router> 'sysupgrade -T /tmp/immortalwrt-*-squashfs-sysupgrade.bin && sysupgrade /tmp/immortalwrt-*-squashfs-sysupgrade.bin'
+```
+
+## What the image changes from the defaults
+
+- `kmod-nft-tproxy` and `kmod-nft-socket`, so a transparent proxy can take UDP via TPROXY
+  without installing kernel modules later.
+- IGMP snooping on `br-lan` (`files/etc/uci-defaults/90-br-lan-igmp-snooping`). The usual
+  workaround for the 5 GHz radio disappearing after days of uptime on MT7615.
+- Chinese LuCI translations, `curl`, `htop`, `iperf3`.
+
+## Known mt76 issues on these chips
+
+ImmortalWrt 25.12 pins `mt76` at the 2026-03-19 snapshot. Most of the MT7603 / MT7615 fixes
+from the second half of 2026 are only in `mt76` master, so they arrive with the next
+release branch. Still open upstream as of 2026-12:
+
+- [openwrt/mt76#1216](https://github.com/openwrt/mt76/issues/1216): MT7615 client stays
+  associated but stops receiving until it reassociates.
+- [openwrt/mt76#1213](https://github.com/openwrt/mt76/issues/1213): MT7603 downlink to one
+  client stalls under heavy traffic.
+- [openwrt/mt76#561](https://github.com/openwrt/mt76/issues/561): slow 5 GHz download for
+  some clients on MT7615.
+
+Set the right country code and avoid 160 MHz on 5 GHz.
