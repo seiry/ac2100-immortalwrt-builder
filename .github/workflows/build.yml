@@ -151,10 +151,11 @@ jobs:
             echo "release $TAG already exists: same packages and files, nothing to publish" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          printf '\nBuilt from [%s@%.7s](%s/%s/commit/%s); the tag marks the tip of %s when the release was published.\n' \
+            "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_REF_NAME" >> notes.md
           gh release create "$TAG" dist/* \
             --title "ac2100 ${TAG}" \
-            --notes-file notes.md \
-            --target "$GITHUB_SHA"
+            --notes-file notes.md
 
   # Scheduled workflows are disabled after 60 days without a commit, so every run commits.
   record-last-run:
