@@ -99,3 +99,18 @@ release branch. Still open upstream as of 2026-12:
   some clients on MT7615.
 
 Set the right country code and avoid 160 MHz on 5 GHz.
+
+## Verifying a download
+
+Releases are immutable: once published, a release's tag and files can no longer be changed or
+deleted ([immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases),
+on for releases published from 2026-12-17). Every file a run publishes is also signed with this
+workflow's identity through
+[artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
+(Sigstore, public transparency log), so a download can be traced to the run that built it:
+
+```sh
+gh attestation verify <file> -R seiry/ac2100-immortalwrt-builder          # built by this repo's workflow
+gh release verify <tag> -R seiry/ac2100-immortalwrt-builder               # the release is immutable and attested
+gh release verify-asset <tag> <file> -R seiry/ac2100-immortalwrt-builder  # the file belongs to that release
+```

@@ -31,6 +31,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
 
@@ -131,6 +133,12 @@ jobs:
           path: dist/
           retention-days: 30
           if-no-files-found: error
+
+      - name: Attest build provenance
+        if: github.event_name != 'workflow_dispatch' || inputs.release
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/*
 
       - name: Publish release
         if: github.event_name != 'workflow_dispatch' || inputs.release
