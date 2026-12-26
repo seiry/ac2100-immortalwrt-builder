@@ -42,6 +42,8 @@ does not have.
 | `config/repositories.extra` | Extra apk feeds, one URL per line. |
 | `config/meow.env` | Pinned source, version and cargo features of the `meow` rule core. |
 | `config/meow-smoke.yaml` | Config the built core has to accept before it is packaged. |
+| `i18n/` | Simplified Chinese for `luci-app-meow`, which upstream ships in English only. |
+| `scripts/po2lmo.py` | Compiles those `.po` files into LuCI's `.lmo` format. |
 | `scripts/patch-meow.py` | Adds the `bone` profile to the meow-openwrt checkout. It fails loudly when upstream moves an anchor. |
 | `keys/*.pem` | Public keys for those feeds, copied into the ImageBuilder. |
 | `files/` | Files copied into the image as-is, rooted at `/`. |

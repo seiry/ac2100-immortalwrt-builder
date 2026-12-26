@@ -43,7 +43,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: meow-dist
-          key: meow-${{ hashFiles('config/meow.env', 'scripts/patch-meow.py', '.github/workflows/*.yml') }}
+          key: meow-${{ hashFiles('config/meow*', 'scripts/patch-meow.py', 'scripts/po2lmo.py', 'i18n/*', '.github/workflows/*.yml') }}
 
       - name: Fetch meow-openwrt
         if: steps.cache.outputs.cache-hit != 'true'
@@ -73,7 +73,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends qemu-user
           mkdir smoke
           qemu-mipsel meow-src/dist/meow-bone-mipsel -v
-          qemu-mipsel meow-src/dist/meow-bone-mipsel -t -d smoke -f config/meow-smoke.yaml
+          qemu-mipsel meow-src/dist/meow-bone-mipsel -t -d "$PWD/smoke" -f "$PWD/config/meow-smoke.yaml"
 
       # apk resolves a package in a repository as <name>-<version>.apk.
       - name: Package meow and its LuCI app
@@ -83,6 +83,9 @@ jobs:
           apk="$(find "$HOME/.cache/meow-owrt-tc" -type f -path '*/host/bin/apk' | head -n1)"
           test -n "$apk"
           mkdir -p meow-dist
+          lmo_dir=meow-src/openwrt/luci-app-meow/root/usr/lib/lua/luci/i18n
+          mkdir -p "$lmo_dir"
+          python3 scripts/po2lmo.py i18n/luci-app-meow.zh_Hans.po "$lmo_dir/meow.zh-cn.lmo"
           pack() { sudo -E env APK="$apk" bash meow-src/openwrt/build-apk.sh "$@" --version "$MEOW_VERSION" --outdir "$PWD/meow-dist"; }
           pack meow --binary meow-src/dist/meow-bone-mipsel --arch mipsel_24kc
           pack luci
@@ -187,7 +190,7 @@ jobs:
           cp "$out"/*-squashfs-kernel1.bin "$out"/*-squashfs-rootfs0.bin \
             "$out"/*-squashfs-sysupgrade.bin "$out"/*.manifest meow-dist/*.apk dist/
           (cd dist && sha256sum -- *.bin *.manifest *.apk > sha256sums)
-          fingerprint=$( { cat dist/*.manifest; git rev-parse HEAD:files HEAD:config/meow.env; } | sha256sum | cut -c1-7)
+          fingerprint=$( { cat dist/*.manifest; git rev-parse HEAD:files HEAD:config/meow.env HEAD:i18n; } | sha256sum | cut -c1-7)
           tag="${VERSION}-${fingerprint}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           version_of() { awk -v p="$1" '$1 == p {print $3}' dist/*.manifest; }
