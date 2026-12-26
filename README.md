@@ -13,7 +13,7 @@ Every run, scheduled or manual, rewrites the line below and commits it. That com
 keeps GitHub from disabling the weekly schedule after 60 days without activity.
 
 <!-- last-run -->
-Last run: success, ImmortalWrt 25.12.2, [run #6](https://github.com/seiry/ac2100-immortalwrt-builder/actions/runs/51971554747) (workflow_dispatch) at 2026-12-26 16:02 UTC
+Last run: success, ImmortalWrt 25.12.2, [run #7](https://github.com/seiry/ac2100-immortalwrt-builder/actions/runs/51973573931) (workflow_dispatch) at 2026-12-26 16:18 UTC
 <!-- /last-run -->
 
 ## Why
