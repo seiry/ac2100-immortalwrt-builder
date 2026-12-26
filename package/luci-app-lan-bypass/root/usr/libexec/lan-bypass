@@ -1,0 +1,187 @@
+#!/bin/sh
+# Marks LAN packets that must stay out of the transparent proxy.
+# Usage: lan-bypass up | down | update | update-background | status
+
+. /lib/functions.sh
+. /lib/functions/network.sh
+. /usr/share/libubox/jshn.sh
+
+TABLE=lan_bypass
+CHECK_TABLE=lan_bypass_check
+PACKAGED_LIST=/usr/share/lan-bypass/china4.txt
+UPDATED_LIST=/etc/lan-bypass/china4.txt
+RESULT=/var/run/lan-bypass.result
+LOCK=/var/lock/lan-bypass.lock
+LOCAL_PROXY=http://127.0.0.1:7890
+
+MIRROR=gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.list
+SOURCES="${CN_LIST_URLS:-https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.list https://testingcf.jsdelivr.net/$MIRROR https://fastly.jsdelivr.net/$MIRROR}"
+MIN_RANGES=3000
+MUST_HAVE="223.5.5.5 114.114.114.114 119.29.29.29"
+MUST_LACK="43.168.117.43 43.146.64.170 43.152.48.139 8.8.8.8 1.1.1.1 192.168.1.1"
+
+log() { logger -t lan-bypass "$*"; echo "$*"; }
+
+report() {
+	log "$2"
+	printf '%s\n%s\n' "$1" "$2" > "$RESULT"
+}
+
+load_config() {
+	config_load lan-bypass
+	config_get_bool enabled main enabled 0
+	config_get_bool china main china 1
+	config_get interface main interface lan
+	config_get mark main mark 0x2537
+	config_get source main source ''
+}
+
+is_ipv4_range() {
+	local octet='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+	echo "$1" | grep -qE "^$octet(\.$octet){3}(/(3[0-2]|[12]?[0-9]))?$"
+}
+
+render_set() {
+	printf '\tset %s {\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\tauto-merge\n' "$1"
+	[ ! -s "$2" ] || { printf '\t\telements = {\n'; sed 's/$/,/' "$2"; printf '\t\t}\n'; }
+	printf '\t}\n'
+}
+
+# The mark also skips the proxy's DNS hijack, so UDP 53 is marked only for bypassed devices.
+render_table() {
+	cat <<-NFT
+	table inet $TABLE
+	delete table inet $TABLE
+	table inet $TABLE {
+		counter china { }
+		counter source { }
+	NFT
+	render_set china4 "$1"
+	render_set source4 "$2"
+	cat <<-NFT
+		chain prerouting {
+			type filter hook prerouting priority mangle - 10; policy accept;
+			iifname != "$device" return
+			ip saddr @source4 counter name source meta mark set $mark return
+			udp dport 53 return
+			ip daddr @china4 counter name china meta mark set $mark
+		}
+	}
+	NFT
+}
+
+load_table() {
+	render_table "$1" "$WORK/source4" > "$WORK/table.nft"
+	nft -f "$WORK/table.nft"
+}
+
+make_workdir() {
+	WORK=$(mktemp -d /tmp/lan-bypass.XXXXXX) || exit 1
+	trap 'rm -rf "$WORK"; nft delete table inet "$CHECK_TABLE" 2>/dev/null' EXIT
+}
+
+down() { nft delete table inet "$TABLE" 2>/dev/null; }
+
+up() {
+	load_config
+	if [ "$enabled" -ne 1 ]; then
+		down
+		return 0
+	fi
+	network_get_device device "$interface"
+	[ -n "$device" ] || { log "no device for interface '$interface' yet"; return 1; }
+
+	: > "$WORK/source4"
+	for address in $source; do
+		if is_ipv4_range "$address"; then
+			echo "$address" >> "$WORK/source4"
+		else
+			log "ignored invalid device address '$address'"
+		fi
+	done
+
+	if [ "$china" -ne 1 ]; then
+		load_table /dev/null
+		return
+	fi
+	if [ -s "$UPDATED_LIST" ]; then
+		load_table "$UPDATED_LIST" && return
+		log 'the updated list does not load, using the packaged one'
+	fi
+	load_table "$PACKAGED_LIST"
+}
+
+fetch_list() {
+	for url in $SOURCES; do
+		curl -fsSL --connect-timeout 10 --max-time 60 -o "$WORK/cn.list" "$url" && return
+		log "fetch failed: $url"
+	done
+	for url in $SOURCES; do
+		curl -fsSL -x "$LOCAL_PROXY" --connect-timeout 10 --max-time 60 -o "$WORK/cn.list" "$url" && return
+	done
+	return 1
+}
+
+check_list() {
+	ranges=$(wc -l < "$1")
+	[ "$ranges" -ge "$MIN_RANGES" ] || { echo "only $ranges ranges"; return 1; }
+	{ echo "table inet $CHECK_TABLE {"; render_set china4 "$1"; echo '}'; } > "$WORK/check.nft"
+	nft delete table inet "$CHECK_TABLE" 2>/dev/null
+	nft -f "$WORK/check.nft" 2>/dev/null || { echo 'rejected by nft'; return 1; }
+	for ip in $MUST_HAVE; do
+		nft get element inet "$CHECK_TABLE" china4 "{ $ip }" >/dev/null 2>&1 || { echo "$ip is missing"; return 1; }
+	done
+	for ip in $MUST_LACK; do
+		! nft get element inet "$CHECK_TABLE" china4 "{ $ip }" >/dev/null 2>&1 || { echo "$ip is listed"; return 1; }
+	done
+	nft delete table inet "$CHECK_TABLE"
+}
+
+update() {
+	exec 9> "$LOCK"
+	flock 9
+
+	fetch_list || { report failed 'no source reachable, kept the current list'; return 1; }
+	grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9]+$' "$WORK/cn.list" > "$WORK/china4"
+	reason=$(check_list "$WORK/china4") || { report failed "$reason, kept the current list"; return 1; }
+
+	if cmp -s "$WORK/china4" "$UPDATED_LIST"; then
+		touch "$UPDATED_LIST"
+	else
+		mkdir -p "${UPDATED_LIST%/*}"
+		cp "$WORK/china4" "$UPDATED_LIST.new" && sync && mv "$UPDATED_LIST.new" "$UPDATED_LIST" ||
+			{ report failed 'could not save the list'; return 1; }
+	fi
+	up || { report failed 'the new list could not be loaded'; return 1; }
+	report ok "$(wc -l < "$UPDATED_LIST") ranges from $url"
+}
+
+packets() { nft list counter inet "$TABLE" "$1" 2>/dev/null | sed -n 's/.*packets \([0-9]*\) .*/\1/p'; }
+
+updating() { ! flock -n "$LOCK" true; }
+
+status() {
+	list=$PACKAGED_LIST
+	[ ! -s "$UPDATED_LIST" ] || list=$UPDATED_LIST
+	json_init
+	nft list chain inet "$TABLE" prerouting >/dev/null 2>&1
+	json_add_boolean active "$((! $?))"
+	json_add_int ranges "$(wc -l < "$list")"
+	json_add_int updated "$([ "$list" = "$PACKAGED_LIST" ] && echo 0 || date -r "$list" +%s)"
+	json_add_int china_packets "$(packets china)"
+	json_add_int source_packets "$(packets source)"
+	updating
+	json_add_boolean updating "$((! $?))"
+	json_add_string result "$(sed -n 1p "$RESULT" 2>/dev/null)"
+	json_add_string message "$(sed -n 2p "$RESULT" 2>/dev/null)"
+	json_dump
+}
+
+case "$1" in
+	up) make_workdir; up ;;
+	down) down; exit 0 ;;
+	update) make_workdir; update ;;
+	update-background) updating || start-stop-daemon -S -b -x "$0" -- update ;;
+	status) status ;;
+	*) sed -n 3p "$0" | cut -c3- >&2; exit 1 ;;
+esac

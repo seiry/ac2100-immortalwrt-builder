@@ -6,7 +6,7 @@ with the open-source `mt76` Wi-Fi drivers and a few extra packages baked in.
 Run it from the Actions tab (`Build image` → `Run workflow`), or let the weekly schedule
 rebuild it. Each image whose packages or `files/` differ from every earlier one becomes a
 GitHub release tagged `<version>-<fingerprint>` (the fingerprint hashes the manifest and the
-`files/` tree), so a weekly run with nothing new publishes nothing. Manual runs can turn
+`files/`, `package/` and `i18n/` trees), so a weekly run with nothing new publishes nothing. Manual runs can turn
 `release` off for tests; every run also keeps a workflow artifact for 30 days.
 
 Every run, scheduled or manual, rewrites the line below and commits it. That commit is what
@@ -43,6 +43,8 @@ does not have.
 | `config/meow.env` | Pinned source, version and cargo features of the `meow` rule core. |
 | `config/meow-smoke.yaml` | Config the built core has to accept before it is packaged. |
 | `i18n/` | Simplified Chinese for `luci-app-meow`, which upstream ships in English only. |
+| `package/luci-app-lan-bypass/` | Our own LuCI app, see [The LAN bypass](#the-lan-bypass). |
+| `scripts/pack-luci-app.sh` | Packs `package/<name>/` into an `.apk`. |
 | `scripts/po2lmo.py` | Compiles those `.po` files into LuCI's `.lmo` format. |
 | `scripts/patch-meow.py` | Adds the `bone` profile to the meow-openwrt checkout. It fails loudly when upstream moves an anchor. |
 | `keys/*.pem` | Public keys for those feeds, copied into the ImageBuilder. |
@@ -91,6 +93,7 @@ ssh root@<router> 'sysupgrade -T /tmp/immortalwrt-*-squashfs-sysupgrade.bin && s
 - Chinese LuCI translations, `curl`, `htop`, `iperf3`.
 
 - `meow`, a mihomo-compatible rule core, and `luci-app-meow`. Installed but switched off.
+- `luci-app-lan-bypass`, which keeps mainland China traffic out of that core. Switched on.
 
 ## The meow core
 
@@ -109,6 +112,32 @@ apk add --allow-untrusted ./meow-<version>.apk ./luci-app-meow-<version>.apk
 
 To move to a newer core, change the tag, commit and version in `config/meow.env` together.
 Unlike mihomo, meow listens on loopback with `allow-lan: true` alone: add `bind-address: "*"`.
+
+## The LAN bypass
+
+A transparent proxy that takes every connection makes a small router copy domestic traffic
+through user space for nothing. `luci-app-lan-bypass` (Services → LAN Bypass) marks packets in
+nftables before the proxy sees them, using the mark `meow` already skips (`0x2537`):
+
+- **Mainland China addresses** go straight out. DNS (UDP 53) still goes to the proxy, so its
+  DNS hijack and split DNS keep working.
+- **Bypassed devices** skip the proxy completely, DNS included. Add the NAS that runs the proxy
+  nodes, otherwise its own connections come back to it in a loop.
+
+It covers IPv4. The proxy's rules no longer see China connections, so ads hosted on China
+addresses have to be blocked in its DNS, for example with a last `nameserver-policy` entry of
+`'rule-set:<ad list>': rcode://success`.
+
+The list is [MetaCubeX geoip/cn](https://github.com/MetaCubeX/meta-rules-dat/tree/meta/geo/geoip).
+A copy ships in the package, and cron refreshes it every day at 05:17. A download replaces the
+current list only if it has at least 3000 ranges, loads into nftables, contains known China DNS
+servers and does not contain known foreign ones. Otherwise the current list stays and the LuCI
+page shows the reason. The refreshed list lives in `/etc/lan-bypass/` and survives upgrades.
+
+```sh
+/usr/libexec/lan-bypass update    # refresh now
+/usr/libexec/lan-bypass status
+```
 
 ## Known mt76 issues on these chips
 

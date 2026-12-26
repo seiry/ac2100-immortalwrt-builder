@@ -1,0 +1,8 @@
+#!/bin/sh
+[ -n "$IPKG_INSTROOT" ] && exit 0
+sh /etc/uci-defaults/90-lan-bypass && rm -f /etc/uci-defaults/90-lan-bypass
+/etc/init.d/cron restart
+/etc/init.d/rpcd reload
+/etc/init.d/lan-bypass enable
+/etc/init.d/lan-bypass start
+exit 0

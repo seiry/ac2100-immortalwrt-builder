@@ -1,0 +1,5 @@
+#!/bin/sh
+crontab=/etc/crontabs/root
+grep -qs '/usr/libexec/lan-bypass update' "$crontab" ||
+	echo '17 5 * * * /usr/libexec/lan-bypass update >/dev/null 2>&1' >> "$crontab"
+exit 0
