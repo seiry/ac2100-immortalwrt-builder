@@ -27,7 +27,79 @@ env:
   KERNEL_PARTITION_BYTES: "4194304"
 
 jobs:
+  meow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load the meow pin
+        run: grep -E '^MEOW_' config/meow.env | tr -d '"' >> "$GITHUB_ENV"
+
+      - name: Reuse packages built from the same inputs
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: meow-dist
+          key: meow-${{ hashFiles('config/meow.env', 'scripts/patch-meow.py', '.github/workflows/*.yml') }}
+
+      - name: Fetch meow-openwrt
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.MEOW_REPO }}
+          ref: ${{ env.MEOW_COMMIT }}
+          path: meow-src
+          persist-credentials: false
+
+      - name: Add the bone profile
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: python3 scripts/patch-meow.py meow-src
+
+      - name: Build meow
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.96.0 --profile minimal --component rust-src
+          bash meow-src/openwrt-fork/ci/build.sh mipsel bone
+
+      - name: Smoke-test the binary
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user
+          mkdir smoke
+          qemu-mipsel meow-src/dist/meow-bone-mipsel -v
+          qemu-mipsel meow-src/dist/meow-bone-mipsel -t -d smoke -f config/meow-smoke.yaml
+
+      # apk resolves a package in a repository as <name>-<version>.apk.
+      - name: Package meow and its LuCI app
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          apk="$(find "$HOME/.cache/meow-owrt-tc" -type f -path '*/host/bin/apk' | head -n1)"
+          test -n "$apk"
+          mkdir -p meow-dist
+          pack() { sudo -E env APK="$apk" bash meow-src/openwrt/build-apk.sh "$@" --version "$MEOW_VERSION" --outdir "$PWD/meow-dist"; }
+          pack meow --binary meow-src/dist/meow-bone-mipsel --arch mipsel_24kc
+          pack luci
+          sudo chown -R "$USER" meow-dist
+          mv "meow-dist/meow_${MEOW_VERSION}_mipsel_24kc.apk" "meow-dist/meow-${MEOW_VERSION}.apk"
+          mv "meow-dist/luci-app-meow_${MEOW_VERSION}_all.apk" "meow-dist/luci-app-meow-${MEOW_VERSION}.apk"
+          ls -l meow-src/dist meow-dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meow-packages
+          path: meow-dist/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
   build:
+    needs: meow
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -67,6 +139,14 @@ jobs:
           echo "--- repositories ---"
           cat "$IB/repositories"
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: meow-packages
+          path: meow-dist
+
+      - name: Add our own packages to the ImageBuilder
+        run: cp -v meow-dist/*.apk "$IB/packages/"
+
       - name: Build image
         run: |
           set -euo pipefail
@@ -105,9 +185,9 @@ jobs:
           out="${{ steps.collect.outputs.out }}"
           mkdir dist
           cp "$out"/*-squashfs-kernel1.bin "$out"/*-squashfs-rootfs0.bin \
-            "$out"/*-squashfs-sysupgrade.bin "$out"/*.manifest dist/
-          (cd dist && sha256sum -- *.bin *.manifest > sha256sums)
-          fingerprint=$( { cat dist/*.manifest; git rev-parse HEAD:files; } | sha256sum | cut -c1-7)
+            "$out"/*-squashfs-sysupgrade.bin "$out"/*.manifest meow-dist/*.apk dist/
+          (cd dist && sha256sum -- *.bin *.manifest *.apk > sha256sums)
+          fingerprint=$( { cat dist/*.manifest; git rev-parse HEAD:files HEAD:config/meow.env; } | sha256sum | cut -c1-7)
           tag="${VERSION}-${fingerprint}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           version_of() { awk -v p="$1" '$1 == p {print $3}' dist/*.manifest; }
@@ -116,7 +196,7 @@ jobs:
             echo
             echo "| Package | Version |"
             echo "| --- | --- |"
-            for p in kernel kmod-mt7603 kmod-mt7615e kmod-mt7615-firmware wpad-openssl firewall4; do
+            for p in kernel kmod-mt7603 kmod-mt7615e kmod-mt7615-firmware wpad-openssl firewall4 meow luci-app-meow; do
               echo "| $p | $(version_of "$p") |"
             done
             echo
