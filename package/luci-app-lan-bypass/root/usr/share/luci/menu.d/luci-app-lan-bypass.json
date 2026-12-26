@@ -1,0 +1,14 @@
+{
+	"admin/services/lan-bypass": {
+		"title": "LAN Bypass",
+		"order": 61,
+		"action": {
+			"type": "view",
+			"path": "lan-bypass"
+		},
+		"depends": {
+			"acl": [ "luci-app-lan-bypass" ],
+			"uci": { "lan-bypass": true }
+		}
+	}
+}

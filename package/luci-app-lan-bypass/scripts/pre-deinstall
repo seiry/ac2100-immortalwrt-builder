@@ -1,0 +1,7 @@
+#!/bin/sh
+[ -n "$IPKG_INSTROOT" ] && exit 0
+/etc/init.d/lan-bypass stop
+/etc/init.d/lan-bypass disable
+sed -i '\#/usr/libexec/lan-bypass update#d' /etc/crontabs/root
+/etc/init.d/cron restart
+exit 0

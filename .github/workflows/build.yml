@@ -148,7 +148,12 @@ jobs:
           path: meow-dist
 
       - name: Add our own packages to the ImageBuilder
-        run: cp -v meow-dist/*.apk "$IB/packages/"
+        run: |
+          set -euo pipefail
+          sudo env APK="$IB/staging_dir/host/bin/apk" scripts/pack-luci-app.sh package/luci-app-lan-bypass own-dist
+          sudo chown -R "$USER" own-dist
+          mv meow-dist/*.apk own-dist/
+          cp -v own-dist/*.apk "$IB/packages/"
 
       - name: Build image
         run: |
@@ -188,9 +193,9 @@ jobs:
           out="${{ steps.collect.outputs.out }}"
           mkdir dist
           cp "$out"/*-squashfs-kernel1.bin "$out"/*-squashfs-rootfs0.bin \
-            "$out"/*-squashfs-sysupgrade.bin "$out"/*.manifest meow-dist/*.apk dist/
+            "$out"/*-squashfs-sysupgrade.bin "$out"/*.manifest own-dist/*.apk dist/
           (cd dist && sha256sum -- *.bin *.manifest *.apk > sha256sums)
-          fingerprint=$( { cat dist/*.manifest; git rev-parse HEAD:files HEAD:config/meow.env HEAD:i18n; } | sha256sum | cut -c1-7)
+          fingerprint=$( { cat dist/*.manifest; git rev-parse HEAD:files HEAD:config/meow.env HEAD:i18n HEAD:package; } | sha256sum | cut -c1-7)
           tag="${VERSION}-${fingerprint}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           version_of() { awk -v p="$1" '$1 == p {print $3}' dist/*.manifest; }
@@ -199,7 +204,7 @@ jobs:
             echo
             echo "| Package | Version |"
             echo "| --- | --- |"
-            for p in kernel kmod-mt7603 kmod-mt7615e kmod-mt7615-firmware wpad-openssl firewall4 meow luci-app-meow; do
+            for p in kernel kmod-mt7603 kmod-mt7615e kmod-mt7615-firmware wpad-openssl firewall4 meow luci-app-meow luci-app-lan-bypass; do
               echo "| $p | $(version_of "$p") |"
             done
             echo

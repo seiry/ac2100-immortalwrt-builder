@@ -9,6 +9,9 @@ kmod-nft-socket
 meow
 luci-app-meow
 
+# keeps China addresses and chosen devices out of the proxy, built from package/
+luci-app-lan-bypass
+
 # tooling
 curl
 htop

@@ -1,0 +1,8 @@
+config bypass 'main'
+	option enabled '1'
+	option china '1'
+	option interface 'lan'
+	# Packets carrying this mark are skipped by the proxy. 0x2537 is meow's routing-mark (9527).
+	option mark '0x2537'
+	# LAN devices whose traffic never enters the proxy, DNS included.
+	# list source '192.168.1.2'
