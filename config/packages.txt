@@ -5,6 +5,10 @@
 kmod-nft-tproxy
 kmod-nft-socket
 
+# rule core and its LuCI app, built by the meow job
+meow
+luci-app-meow
+
 # tooling
 curl
 htop

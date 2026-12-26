@@ -1,0 +1,493 @@
+msgid ""
+msgstr ""
+"Language: zh_Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "DHCP"
+msgstr "DHCP"
+
+msgid "Static"
+msgstr "静态"
+
+msgid "Neighbour"
+msgstr "邻居"
+
+msgid "Offline"
+msgstr "离线"
+
+msgid "Bypass"
+msgstr "直连"
+
+msgid "Steer"
+msgstr "引导"
+
+msgid "Hostname"
+msgstr "主机名"
+
+msgid "IP address"
+msgstr "IP 地址"
+
+msgid "MAC address"
+msgstr "MAC 地址"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "No LAN clients known yet. DHCP leases and neighbours appear here once clients are active."
+msgstr "还没有发现局域网设备。设备联网后，会通过 DHCP 租约和邻居表显示在这里。"
+
+msgid "No DHCP clients. Enable ARP client steering below to list other LAN neighbours."
+msgstr "没有 DHCP 设备。在下方启用 ARP 引导后，可列出其他局域网邻居。"
+
+msgid "Tick a client to bypass the transparent proxy: its traffic (including DNS) goes out directly. Clients are matched by MAC address, so a new DHCP lease keeps the setting."
+msgstr "勾选的设备会绕过透明代理，流量（包括 DNS）直接出站。按 MAC 地址匹配，更换 DHCP 租约后设置仍然有效。"
+
+msgid "Transparent proxy is disabled (Settings), so no client is proxied right now."
+msgstr "透明代理未启用（见“设置”），目前没有设备走代理。"
+
+msgid "ARP client steering (advanced)"
+msgstr "ARP 设备引导（高级）"
+
+msgid "For the clients you tick in the Steer column, this router announces itself as their gateway (ARP spoofing) so meow transparently proxies them without touching the client or the main router. Only use it for devices you administer on a network you control. Untick a client to release it. Transparent proxy must be enabled (Settings) for steered traffic to be handled."
+msgstr "对“引导”列中勾选的设备，本路由器会把自己宣告为它们的网关（ARP 欺骗），这样不用改动设备或主路由，meow 就能透明代理它们的流量。只能用于你自己管理的网络和设备。取消勾选即可释放。需要先在“设置”中启用透明代理。"
+
+msgid "Enable steering"
+msgstr "启用引导"
+
+msgid "Master switch. Shows the Steer column and non-DHCP LAN neighbours; when off, no client is steered."
+msgstr "总开关。开启后显示“引导”列和非 DHCP 的局域网邻居；关闭时不引导任何设备。"
+
+msgid "meow Clients"
+msgstr "meow 设备"
+
+msgid "Reload list"
+msgstr "刷新列表"
+
+msgid "Bypassing %d client(s); steering %d."
+msgstr "%d 台设备直连，%d 台被引导。"
+
+msgid "Bypassing %d client(s); steering disabled."
+msgstr "%d 台设备直连，引导未启用。"
+
+msgid "Failed to apply: %s"
+msgstr "应用失败：%s"
+
+msgid "Upload request failed"
+msgstr "上传请求失败"
+
+msgid "Configuration test failed"
+msgstr "配置检查未通过"
+
+msgid "Invalid configuration"
+msgstr "配置无效"
+
+msgid "Configuration test passed"
+msgstr "配置检查通过"
+
+msgid "Unable to validate: %s"
+msgstr "无法检查配置：%s"
+
+msgid "Invalid configuration, not saved"
+msgstr "配置无效，未保存"
+
+msgid "Service restart failed"
+msgstr "服务重启失败"
+
+msgid "Service did not start"
+msgstr "服务未能启动"
+
+msgid "Configuration saved and service restarted."
+msgstr "配置已保存，服务已重启。"
+
+msgid "Configuration saved; service remains stopped."
+msgstr "配置已保存，服务仍处于停止状态。"
+
+msgid "Configuration saved, but restart failed: %s"
+msgstr "配置已保存，但重启失败：%s"
+
+msgid "Unable to save: %s"
+msgstr "无法保存：%s"
+
+msgid "%d lines · %s"
+msgstr "%d 行 · %s"
+
+msgid "Unsaved changes"
+msgstr "有未保存的修改"
+
+msgid "Saved"
+msgstr "已保存"
+
+msgid "Revert"
+msgstr "还原"
+
+msgid "meow Configuration"
+msgstr "meow 配置"
+
+msgid "Raw YAML configuration at %s (mihomo / Clash Meta format). Settings from the Settings tab are applied and the result is validated before saving; an invalid configuration is never written. Tab indents, Ctrl/Cmd+S saves."
+msgstr "%s 的原始 YAML 配置（mihomo / Clash Meta 格式）。保存前会合并“设置”页的选项并检查结果，无效的配置不会写入。Tab 键缩进，Ctrl/Cmd+S 保存。"
+
+msgid "Validate"
+msgstr "检查"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Unable to read log: %s"
+msgstr "无法读取日志：%s"
+
+msgid "No entries match the filter."
+msgstr "没有符合筛选条件的日志。"
+
+msgid "No log entries."
+msgstr "暂无日志。"
+
+msgid "%d of %d entries"
+msgstr "%d / %d 条"
+
+msgid "Resume"
+msgstr "继续"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Filter…"
+msgstr "筛选…"
+
+msgid "All levels"
+msgstr "所有级别"
+
+msgid "Warnings and errors"
+msgstr "警告和错误"
+
+msgid "Errors only"
+msgstr "仅错误"
+
+msgid "meow Log"
+msgstr "meow 日志"
+
+msgid "meow entries from the system log, oldest first; refreshes every 5 seconds. Errors are shown in red and warnings in orange."
+msgstr "系统日志中与 meow 有关的条目，从旧到新排列，每 5 秒刷新。错误显示为红色，警告显示为橙色。"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Traffic follows your rules (recommended)."
+msgstr "流量按规则分流（推荐）。"
+
+msgid "All traffic goes through the proxy selected in the GLOBAL group."
+msgstr "所有流量都走 GLOBAL 组中选定的代理。"
+
+msgid "All traffic bypasses the proxies."
+msgstr "所有流量都不走代理。"
+
+msgid "meow is not enabled."
+msgstr "meow 未启用。"
+
+msgid "Add your proxies in the Configuration tab (or import a subscription in the Panel), then enable the service."
+msgstr "先在“配置”页添加代理（或在“面板”中导入订阅），再启用服务。"
+
+msgid "Enable and start"
+msgstr "启用并启动"
+
+msgid "meow is stopped."
+msgstr "meow 已停止。"
+
+msgid "If you did not stop it, the configuration probably failed to load; the reason is in the"
+msgstr "如果不是你手动停止的，多半是配置加载失败，原因见"
+
+msgid "Log"
+msgstr "日志"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Not running"
+msgstr "未运行"
+
+msgid "Disabled"
+msgstr "未启用"
+
+msgid "Active"
+msgstr "已生效"
+
+msgid "Waiting"
+msgstr "等待中"
+
+msgid "Rules load once meow is listening."
+msgstr "meow 开始监听后才会加载规则。"
+
+msgid "Off"
+msgstr "关"
+
+msgid "enable in Settings"
+msgstr "在“设置”中启用"
+
+msgid "Available while meow is running."
+msgstr "meow 运行时可用。"
+
+msgid "Failed to switch mode: %s"
+msgstr "切换模式失败：%s"
+
+msgid "Command failed"
+msgstr "命令执行失败"
+
+msgid "meow did not start; see the Log tab."
+msgstr "meow 未能启动，请查看“日志”页。"
+
+msgid "meow is still running."
+msgstr "meow 仍在运行。"
+
+msgid "meow started."
+msgstr "meow 已启动。"
+
+msgid "meow stopped."
+msgstr "meow 已停止。"
+
+msgid "meow restarted."
+msgstr "meow 已重启。"
+
+msgid "Failed to enable: %s"
+msgstr "启用失败：%s"
+
+msgid "Collecting data…"
+msgstr "正在获取数据…"
+
+msgid "Start"
+msgstr "启动"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Restart"
+msgstr "重启"
+
+msgid "meow"
+msgstr "meow"
+
+msgid "Rule-based proxy, compatible with mihomo (Clash Meta) configurations. Pick proxies, manage subscriptions and inspect connections in the Panel tab."
+msgstr "基于规则的代理，兼容 mihomo（Clash Meta）配置。在“面板”页选择代理、管理订阅、查看连接。"
+
+msgid "Service"
+msgstr "服务"
+
+msgid "Transparent proxy"
+msgstr "透明代理"
+
+msgid "Proxy mode"
+msgstr "代理模式"
+
+msgid "Current speed"
+msgstr "当前速度"
+
+msgid "Total traffic"
+msgstr "总流量"
+
+msgid "Active connections"
+msgstr "活动连接"
+
+msgid "Open panel"
+msgstr "打开面板"
+
+msgid "Failed to set the panel password: %s"
+msgstr "设置面板密码失败：%s"
+
+msgid "The panel is only reachable from the router itself."
+msgstr "目前只能从路由器本机访问面板。"
+
+msgid "No panel password (API secret) is set, so meow keeps its web panel off the LAN. Set a password to open the panel from this browser; LuCI passes it to the panel automatically."
+msgstr "尚未设置面板密码（API 密钥），因此 meow 不对局域网开放网页面板。设置密码后即可在此浏览器中打开，LuCI 会自动把密码传给面板。"
+
+msgid "Generate a password and enable the panel"
+msgstr "生成密码并启用面板"
+
+msgid "or choose one in Settings"
+msgstr "或在“设置”中自行指定"
+
+msgid "(meow restarts briefly)"
+msgstr "（meow 会短暂重启）"
+
+msgid "Open the panel in a new tab. The standalone panel uses HTTP and cannot be embedded in an HTTPS page."
+msgstr "请在新标签页中打开面板。独立面板使用 HTTP，无法嵌入 HTTPS 页面。"
+
+msgid "meow Panel"
+msgstr "meow 面板"
+
+msgid "Built-in web panel served by the meow REST API."
+msgstr "由 meow REST API 提供的内置网页面板。"
+
+msgid "Open in a new tab"
+msgstr "在新标签页中打开"
+
+msgid "Blank frame? meow may be stopped (see Overview), or a firewall blocks port %s from your device."
+msgstr "如果下方空白，可能是 meow 已停止（见“概览”），或防火墙拦截了你的设备访问端口 %s。"
+
+msgid "RUNNING"
+msgstr "运行中"
+
+msgid "NOT RUNNING"
+msgstr "未运行"
+
+msgid "Service and transparent-proxy settings. Saving also updates the YAML configuration to match; Save & Apply restarts meow. Proxies, rules and upstream DNS are edited in the Configuration tab."
+msgstr "服务和透明代理设置。保存时会同步更新 YAML 配置，“保存并应用”会重启 meow。代理、规则和上游 DNS 请在“配置”页编辑。"
+
+msgid "Basic"
+msgstr "基本"
+
+msgid "Advanced"
+msgstr "高级"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Enable meow"
+msgstr "启用 meow"
+
+msgid "Start meow now and at every boot. Save & Apply restarts it."
+msgstr "立即启动 meow，并设为开机启动。“保存并应用”会重启它。"
+
+msgid "Web panel port"
+msgstr "网页面板端口"
+
+msgid "Port of the built-in web panel and REST API (external-controller in the YAML)."
+msgstr "内置网页面板和 REST API 的端口（对应 YAML 中的 external-controller）。"
+
+msgid "Panel password"
+msgstr "面板密码"
+
+msgid "The API secret. Leave empty to allow the panel only from this router; set it to open the panel from other LAN devices."
+msgstr "即 API 密钥。留空则只能从本路由器访问面板；设置后，局域网内的其他设备也能打开。"
+
+msgid "Use printable ASCII characters without trailing spaces."
+msgstr "请使用可打印的 ASCII 字符，末尾不能有空格。"
+
+msgid "Configuration file"
+msgstr "配置文件"
+
+msgid "Fixed path used by the managed service; edit it in the Configuration tab."
+msgstr "托管服务使用的固定路径，请在“配置”页编辑。"
+
+msgid "Working directory"
+msgstr "工作目录"
+
+msgid "GeoIP databases, caches and downloaded rule sets are kept here."
+msgstr "存放 GeoIP 数据库、缓存和下载的规则集。"
+
+msgid "Low-memory mode"
+msgstr "低内存模式"
+
+msgid "Reclaim unused allocator pages eagerly after traffic bursts (for 128–256 MiB RAM routers; trades CPU for lower post-burst memory)."
+msgstr "流量高峰过后立即回收空闲内存页（适合 128 到 256 MiB 内存的路由器，以更多 CPU 换取更低的内存占用）。"
+
+msgid "Proxy LAN devices without configuring each of them: devices that use this router as their gateway (and DNS) are proxied automatically. Local and private destinations are never proxied. Individual devices can be excluded in the Clients tab. The YAML configuration is updated to match on save."
+msgstr "无需逐台配置即可代理局域网设备：以本路由器为网关（和 DNS）的设备会自动走代理。本地和私有地址永远不走代理。可在“设备”页排除个别设备。保存时会同步更新 YAML 配置。"
+
+msgid "Not active — waiting for meow (check the Log tab if this persists)"
+msgstr "未生效，正在等待 meow（如果一直如此，请查看“日志”页）"
+
+msgid "Proxy LAN devices"
+msgstr "代理局域网设备"
+
+msgid "Traffic to proxy"
+msgstr "代理哪些流量"
+
+msgid "TCP and UDP (recommended)"
+msgstr "TCP 和 UDP（推荐）"
+
+msgid "TCP only (for kernels without TPROXY support)"
+msgstr "仅 TCP（适用于不支持 TPROXY 的内核）"
+
+msgid "LAN interface"
+msgstr "局域网接口"
+
+msgid "Devices connected through this interface are proxied."
+msgstr "通过此接口接入的设备会走代理。"
+
+msgid "Handle LAN DNS"
+msgstr "接管局域网 DNS"
+
+msgid "Answer every DNS query from LAN devices with meow. Required for fake-ip mode."
+msgstr "由 meow 应答局域网设备的所有 DNS 查询。fake-ip 模式必须开启。"
+
+msgid "Listener port"
+msgstr "监听端口"
+
+msgid "Port of the transparent-proxy listener created in the YAML configuration."
+msgstr "YAML 配置中透明代理监听器使用的端口。"
+
+msgid "DNS port"
+msgstr "DNS 端口"
+
+msgid "Port meow's DNS server listens on (dns.listen in the YAML)."
+msgstr "meow DNS 服务监听的端口（对应 YAML 中的 dns.listen）。"
+
+msgid "Proxy IPv6"
+msgstr "代理 IPv6"
+
+msgid "Also proxy IPv6 traffic (TCP, plus UDP in TPROXY mode). Leave off with IPv4-only fake-ip."
+msgstr "同时代理 IPv6 流量（TCP，TPROXY 模式下还包括 UDP）。如果 fake-ip 只有 IPv4，请保持关闭。"
+
+msgid "Never proxy these destinations"
+msgstr "以下目标不走代理"
+
+msgid "Extra networks (CIDR, e.g. 203.0.113.0/24) that always go direct, on top of private and reserved ranges."
+msgstr "始终直连的额外网段（CIDR 格式，例如 203.0.113.0/24），私有和保留地址已默认包含。"
+
+msgid "Unable to reach meow API"
+msgstr "无法连接 meow API"
+
+msgid "Invalid port:"
+msgstr "端口无效："
+
+msgid "The YAML configuration must be a mapping."
+msgstr "YAML 配置的顶层必须是键值映射。"
+
+msgid "Panel port"
+msgstr "面板端口"
+
+msgid "Unknown transparent proxy mode."
+msgstr "未知的透明代理模式。"
+
+msgid "listeners must be a YAML sequence."
+msgstr "listeners 必须是 YAML 列表。"
+
+msgid "Tproxy port"
+msgstr "透明代理端口"
+
+msgid "Panel, transparent proxy and DNS ports must be different."
+msgstr "面板、透明代理和 DNS 的端口不能相同。"
+
+msgid "Transparent proxy port is already used by listener:"
+msgstr "透明代理端口已被以下监听器占用："
+
+msgid "Transparent proxy port is already used by"
+msgstr "透明代理端口已被占用："
+
+msgid "dns must be a YAML mapping."
+msgstr "dns 必须是 YAML 键值映射。"
+
+msgid "LuCI edits require /etc/meow/config.yaml and working directory /etc/meow."
+msgstr "在 LuCI 中编辑时，配置文件必须是 /etc/meow/config.yaml，工作目录必须是 /etc/meow。"
+
+msgid "Configuration test failed; settings were not saved."
+msgstr "配置检查未通过，设置未保存。"
+
+msgid "Configuration changed during validation. Reload and try again."
+msgstr "检查期间配置被修改，请刷新后重试。"
+
+msgid "Cannot restore YAML: configuration was changed by another session."
+msgstr "无法恢复 YAML：配置已被其他会话修改。"
+
+msgid "Overview"
+msgstr "概览"
+
+msgid "Panel"
+msgstr "面板"
+
+msgid "Configuration"
+msgstr "配置"
+
+msgid "Clients"
+msgstr "设备"
+
+msgid "Settings"
+msgstr "设置"

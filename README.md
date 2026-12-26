@@ -13,7 +13,7 @@ Every run, scheduled or manual, rewrites the line below and commits it. That com
 keeps GitHub from disabling the weekly schedule after 60 days without activity.
 
 <!-- last-run -->
-Last run: success, ImmortalWrt 25.12.2, [run #2](https://github.com/seiry/ac2100-immortalwrt-builder/actions/runs/50697905720) (schedule) at 2026-12-21 00:01 UTC
+Last run: success, ImmortalWrt 25.12.2, [run #4](https://github.com/seiry/ac2100-immortalwrt-builder/actions/runs/51932623102) (workflow_dispatch) at 2026-12-26 10:15 UTC
 <!-- /last-run -->
 
 ## Why
@@ -40,6 +40,11 @@ does not have.
 | --- | --- |
 | `config/packages.txt` | Packages to install on top of the profile defaults. A leading `-` removes a default. |
 | `config/repositories.extra` | Extra apk feeds, one URL per line. |
+| `config/meow.env` | Pinned source, version and cargo features of the `meow` rule core. |
+| `config/meow-smoke.yaml` | Config the built core has to accept before it is packaged. |
+| `i18n/` | Simplified Chinese for `luci-app-meow`, which upstream ships in English only. |
+| `scripts/po2lmo.py` | Compiles those `.po` files into LuCI's `.lmo` format. |
+| `scripts/patch-meow.py` | Adds the `bone` profile to the meow-openwrt checkout. It fails loudly when upstream moves an anchor. |
 | `keys/*.pem` | Public keys for those feeds, copied into the ImageBuilder. |
 | `files/` | Files copied into the image as-is, rooted at `/`. |
 | `scripts/patch-imagebuilder.py` | Fixes an ImageBuilder shell bug. It fails loudly once upstream fixes the bug, so read its docstring before deleting it. |
@@ -84,6 +89,26 @@ ssh root@<router> 'sysupgrade -T /tmp/immortalwrt-*-squashfs-sysupgrade.bin && s
 - IGMP snooping on `br-lan` (`files/etc/uci-defaults/90-br-lan-igmp-snooping`). The usual
   workaround for the 5 GHz radio disappearing after days of uptime on MT7615.
 - Chinese LuCI translations, `curl`, `htop`, `iperf3`.
+
+- `meow`, a mihomo-compatible rule core, and `luci-app-meow`. Installed but switched off.
+
+## The meow core
+
+The `meow` job compiles [meow-openwrt](https://github.com/mrFrok/meow-openwrt) (GPL-3.0) from the
+commit pinned in `config/meow.env` with a `bone` profile: rules, DNS (with DoH), the `ss`
+outbound, and the mixed and tproxy inbounds. No TLS-based proxy protocol is compiled in, because
+the router only sorts traffic and hands the foreign part to a NAS over Shadowsocks
+`cipher: none`; the NAS does the encryption.
+
+The job packages the binary and the LuCI app as `.apk` files, the `build` job installs them into
+the image, and each release carries them too, so a router can update the core alone:
+
+```sh
+apk add --allow-untrusted ./meow-<version>.apk ./luci-app-meow-<version>.apk
+```
+
+To move to a newer core, change the tag, commit and version in `config/meow.env` together.
+Unlike mihomo, meow listens on loopback with `allow-lan: true` alone: add `bind-address: "*"`.
 
 ## Known mt76 issues on these chips
 

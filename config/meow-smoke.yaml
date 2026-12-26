@@ -1,0 +1,17 @@
+mode: rule
+allow-lan: true
+bind-address: "*"
+mixed-port: 7890
+listeners:
+  - {name: tproxy-lan, type: tproxy, listen: 0.0.0.0, port: 7893, udp: true, firewall: false}
+proxies:
+  - {name: nas, type: ss, server: 192.0.2.1, port: 10001, cipher: none, password: "", udp: true}
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  enhanced-mode: redir-host
+  default-nameserver: [223.5.5.5]
+  nameserver: ["https://223.5.5.5/dns-query"]
+rules:
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - MATCH,nas
