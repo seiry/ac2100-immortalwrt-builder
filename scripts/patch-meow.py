@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Add a `bone` build profile to a meow-openwrt checkout.
+"""Adapt a meow-openwrt checkout: a `bone` build profile, zashboard, gateway fixes.
 
 The profile is a rule core for a router that hands foreign traffic to a NAS over
 plain Shadowsocks: DNS, rules, `ss`, and the mixed and tproxy inbounds. Its features
-come from MEOW_FEATURES in config/meow.env. Exits when an upstream anchor has moved.
+come from MEOW_FEATURES in config/meow.env. zashboard replaces the built-in panel, and the
+LuCI link hands it the address and secret. Exits when an upstream anchor has moved.
 """
 
 import os
@@ -20,6 +21,34 @@ EDITS = {
     "openwrt/build-apk.sh": [
         ('LICENSE="MIT"', 'LICENSE="GPL-3.0-only"'),
         ('URL="https://github.com/madeye/meow-rs"', 'URL="https://github.com/{repo}"'),
+        (
+            '"$d/usr/share/meow/gateway.sh"\n',
+            '"$d/usr/share/meow/gateway.sh"\n    cp -R "$SCRIPT_DIR/meow/files/ui" "$d/usr/share/meow/ui"\n',
+        ),
+    ],
+    "openwrt/meow/files/config.yaml": [
+        ('\nsecret: ""\n', '\nsecret: ""\nexternal-ui: /usr/share/meow/ui\n'),
+    ],
+    "openwrt/meow/files/gateway.sh": [
+        # BusyBox sleep takes whole seconds, so `sleep 0.2` fails and the 30s wait ends at once.
+        ("[ $i -lt 150 ]", "[ $i -lt 30 ]"),
+        ("sleep 0.2", "sleep 1"),
+        # A UDP flow forwarded while the rules were down stays offloaded past them.
+        (
+            "gateway: policy routing failed\"; exit 1; }\n",
+            "gateway: policy routing failed\"; exit 1; }}\n"
+            "\t\t\tconntrack -D -p udp >/dev/null 2>&1\n",
+        ),
+    ],
+    "openwrt/luci-app-meow/htdocs/luci-static/resources/tools/meow.js": [
+        (
+            "\t\tvar url = this.apiBase() + '/ui';\n"
+            "\t\tvar secret = this.secret();\n"
+            "\t\treturn secret ? url + '#token=' + encodeURIComponent(secret) : url;\n",
+            "\t\tvar port = uci.get('meow', 'main', 'panel_port') || '9090';\n"
+            "\t\treturn this.apiBase() + '/ui/#/setup?hostname=' + window.location.hostname +\n"
+            "\t\t\t'&port=' + port + '&secret=' + encodeURIComponent(this.secret());\n",
+        ),
     ],
 }
 

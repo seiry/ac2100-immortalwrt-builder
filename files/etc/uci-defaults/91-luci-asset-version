@@ -1,0 +1,6 @@
+#!/bin/sh
+
+# LuCI versions its scripts by this mtime, and every image carries the same one.
+touch /lib/apk/db/installed
+
+exit 0

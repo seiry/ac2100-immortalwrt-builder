@@ -40,13 +40,13 @@ does not have.
 | --- | --- |
 | `config/packages.txt` | Packages to install on top of the profile defaults. A leading `-` removes a default. |
 | `config/repositories.extra` | Extra apk feeds, one URL per line. |
-| `config/meow.env` | Pinned source, version and cargo features of the `meow` rule core. |
+| `config/meow.env` | Pinned source, version and cargo features of the `meow` rule core, and the pinned zashboard. |
 | `config/meow-smoke.yaml` | Config the built core has to accept before it is packaged. |
 | `i18n/` | Simplified Chinese for `luci-app-meow`, which upstream ships in English only. |
 | `package/luci-app-lan-bypass/` | Our own LuCI app, see [The LAN bypass](#the-lan-bypass). |
 | `scripts/pack-luci-app.sh` | Packs `package/<name>/` into an `.apk`. |
 | `scripts/po2lmo.py` | Compiles those `.po` files into LuCI's `.lmo` format. |
-| `scripts/patch-meow.py` | Adds the `bone` profile to the meow-openwrt checkout. It fails loudly when upstream moves an anchor. |
+| `scripts/patch-meow.py` | Adds the `bone` profile, zashboard and the gateway fixes to the meow-openwrt checkout. It fails loudly when upstream moves an anchor. |
 | `keys/*.pem` | Public keys for those feeds, copied into the ImageBuilder. |
 | `files/` | Files copied into the image as-is, rooted at `/`. |
 | `scripts/patch-imagebuilder.py` | Fixes an ImageBuilder shell bug. It fails loudly once upstream fixes the bug, so read its docstring before deleting it. |
@@ -90,6 +90,9 @@ ssh root@<router> 'sysupgrade -T /tmp/immortalwrt-*-squashfs-sysupgrade.bin && s
   without installing kernel modules later.
 - IGMP snooping on `br-lan` (`files/etc/uci-defaults/90-br-lan-igmp-snooping`). The usual
   workaround for the 5 GHz radio disappearing after days of uptime on MT7615.
+- LuCI's asset version is refreshed on first boot (`files/etc/uci-defaults/91-luci-asset-version`).
+  Images of one ImmortalWrt release share a build date, so browsers kept the pages of the old image.
+- `conntrack`, used by the [gateway fixes](#gateway-fixes).
 - Chinese LuCI translations, `curl`, `htop`, `iperf3`.
 
 - `meow`, a mihomo-compatible rule core, and `luci-app-meow`. Installed but switched off.
@@ -112,6 +115,25 @@ apk add --allow-untrusted ./meow-<version>.apk ./luci-app-meow-<version>.apk
 
 To move to a newer core, change the tag, commit and version in `config/meow.env` together.
 Unlike mihomo, meow listens on loopback with `allow-lan: true` alone: add `bind-address: "*"`.
+
+### The panel
+
+[zashboard](https://github.com/Zephyruso/zashboard) (MIT, the build without bundled fonts) is
+installed in `/usr/share/meow/ui` and replaces meow's own panel. The default config points at it;
+your own config needs the line `external-ui: /usr/share/meow/ui`. The panel page in LuCI passes the
+address and the secret along, so it opens without asking for them. Upgrades replace this copy, and
+nothing of it is stored in `/etc/meow`, which `sysupgrade` carries over.
+
+### Gateway fixes
+
+`scripts/patch-meow.py` changes two things in the transparent proxy script:
+
+- It waits for meow to listen before loading the rules. Upstream sleeps for 0.2 s at a time, which
+  BusyBox rejects, so the wait ended at once and every restart cut DNS for about 2 seconds.
+- After loading the rules it deletes the UDP conntrack entries. A flow that sends while meow restarts
+  (Wi-Fi calling, a VPN) is forwarded directly and offloaded, so its later packets never reach the
+  rules. If meow carried it before, it also leaves without source NAT and gets no replies until it
+  goes idle.
 
 ## The LAN bypass
 

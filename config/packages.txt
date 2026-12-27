@@ -4,6 +4,8 @@
 # transparent proxy plumbing for the router-side rule core (UDP via TPROXY)
 kmod-nft-tproxy
 kmod-nft-socket
+# lets the gateway script drop UDP flows that were forwarded before its rules loaded
+conntrack
 
 # rule core and its LuCI app, built by the meow job
 meow
